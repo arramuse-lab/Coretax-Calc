@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coretax Tax Workbench</title>
+  <script src="./xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';document.head.appendChild(s);"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --ok: #15803d;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+    nav.tabs {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    nav.tabs button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 11px 14px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: color .15s, border-color .15s;
+    }
+    nav.tabs button:hover { color: var(--text); }
+    nav.tabs button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main {
+      max-width: 1260px;
+      margin: 22px auto 60px;
+      padding: 0 20px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card .sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    label.field {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    select, input[type="text"], input[type="number"], textarea {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.accent:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag.bayar { background: #dbeafe; color: #1d4ed8; }
+    .tag.upload { background: #f3e8ff; color: #7e22ce; }
+    .tag.lapor { background: #fef3c7; color: #b45309; }
+    .tag.psa { background: #fce7f3; color: #be185d; }
+    .tag.ok { background: #dcfce7; color: #15803d; }
+    .tag.danger { background: #fee2e2; color: #b91c1c; }
+    .tag.warn { background: #ffedd5; color: #c2410c; }
+    .muted { color: var(--muted); }
+    .note-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.5px;
+      color: #334155;
+      margin-top: 10px;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+    .toast.show { opacity: 1; }
+    .preview-box {
+      background: #f1f5f9;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .chip-item button {
+      border: none;
+      background: #e2e8f0;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 1px 5px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">CT</div>
+        <div>
+          <h1>Coretax Tax Workbench</h1>
+          <p>Kalkulator, Analisator SPT, Rekap Faktur/Bupot, &amp; Konverter BPE Berbasis Web (100% Client-Side)</p>
+        </div>
+      </div>
+      <span class="pill">Offline-Ready · Tanpa Server Eksternal</span>
+    </div>
+    <nav class="tabs" id="nav-tabs">
+      <button class="active" data-tab="kalender">Kalender Pajak</button>
+      <button data-tab="spt">SPT Masa &amp; Denda</button>
+      <button data-tab="faktur">Faktur &amp; Pro Rata</button>
+      <button data-tab="doklain">Dokumen Lain</button>
+      <button data-tab="bupot">Bukti Potong (BPPU)</button>
+      <button data-tab="utilitas">BPE, Nama File &amp; ZIP</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. KALENDER PAJAK -->
+    <section id="tab-kalender" class="panel active">
+      <div class="card">
+        <h2>Kalender Batas Waktu Pajak (PMK 81/2024 &amp; SKB 2025–2027)</h2>
+        <p class="sub">Menghitung batas setor, upload faktur, lapor SPT Masa/Tahunan, serta jadwal PSA (PMK 71/2026) dengan pergeseran otomatis hari libur nasional &amp; cuti bersama.</p>
+        <div class="controls">
+          <label class="field">Bulan
+            <select id="kal-month"></select>
+          </label>
+          <label class="field">Tahun
+            <select id="kal-year"></select>
+          </label>
+          <button class="btn primary" id="kal-today-btn">Bulan Ini</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jatuh Tempo</th>
+                <th>Hari</th>
+                <th>Jenis</th>
+                <th>Kewajiban</th>
+                <th>Keterangan</th>
+                <th>Hitung Mundur</th>
+              </tr>
+            </thead>
+            <tbody id="kal-tbody"></tbody>
+          </table>
+        </div>
+        <div class="note-box">
+          Aturan: Setor PPh tgl 15, Lapor PPh &amp; Upload Faktur tgl 20, Setor &amp; Lapor PPN akhir bulan berikutnya. Jatuh pada Sabtu/Minggu/SKB 3 Menteri (2025–2027) mundur ke hari kerja berikutnya, kecuali Upload Faktur Pajak dan batas PSA.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SPT MASA & DENDA -->
+    <section id="tab-spt" class="panel">
+      <div class="card">
+        <h2>Analisator SPT Masa &amp; Potensi Denda (Pasal 7 UU KUP)</h2>
+        <p class="sub">Tempel atau unggah JSON respons <code>returnsheetssubmitted</code> untuk mengecek status lapor bulan lalu (Kerjaan Bulanan) dan laporan setahun penuh lengkap dengan estimasi denda keterlambatan (PPN Rp500.000, PPh Rp100.000).</p>
+        <div class="controls">
+          <label class="field">Tahun Analisis
+            <select id="spt-year"></select>
+          </label>
+          <label class="field">Unggah File JSON
+            <input type="file" id="spt-file" accept=".json,application/json" />
+          </label>
+          <button class="btn" id="spt-sample-btn">Muat Contoh Data</button>
+          <button class="btn primary" id="spt-run-btn">Analisis SPT</button>
+          <button class="btn accent" id="spt-xlsx-btn" disabled>Export Excel (3 Sheet)</button>
+        </div>
+        <textarea id="spt-input" placeholder='Tempel JSON respons API returnsheetssubmitted (atau array Payload.Data)...'></textarea>
+      </div>
+      <div id="spt-out" style="display:none">
+        <div class="grid-3" id="spt-stats" style="margin-bottom:16px"></div>
+        <div class="card">
+          <h2>Kerjaan Bulanan (Masa Pajak Bulan Lalu)</h2>
+          <p class="sub" id="spt-monthly-sub"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Jenis SPT</th><th>Batas Lapor</th><th>Tanggal Lapor (Normal)</th><th>Status</th><th>Telat (Hari)</th></tr></thead>
+              <tbody id="spt-monthly-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Rincian SPT Masa Setahun</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No</th><th>Jenis SPT</th><th>Masa Pajak</th><th>Batas Lapor</th><th>Tgl Lapor Normal</th><th>Status</th><th class="num">Telat (Hari)</th><th class="num">Potensi Denda (Rp)</th></tr></thead>
+              <tbody id="spt-year-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FAKTUR PAJAK & PRO RATA -->
+    <section id="tab-faktur" class="panel">
+      <div class="card">
+        <h2>Rekap Faktur Pajak &amp; Alokasi Pro Rata Uang Muka / Pelunasan</h2>
+        <p class="sub">Mendukung JSON detail faktur (<code>FormDataObj</code> / <code>FormData</code>) maupun array daftar faktur (<code>outputinvoice/list</code> &amp; <code>inputinvoice/list</code>). Otomatis menghitung tarif 12% / 1,2% (kode 05), alokasi pro rata footer, rekonsiliasi <code>ppnRekap</code> (±1 rupiah), deteksi Referensi Sama, dan Belum Lapor SPT.</p>
+        <div class="controls">
+          <label class="field">Jenis Faktur
+            <select id="fak-kind">
+              <option value="outputinvoice">Faktur Pajak Keluaran</option>
+              <option value="inputinvoice">Faktur Pajak Masukan</option>
+            </select>
+          </label>
+          <label class="field">Filter Tampilan
+            <select id="fak-filter">
+              <option value="all">Semua Faktur</option>
+              <option value="dup">Referensi Sama (Duplikat)</option>
+              <option value="unreported">Belum Lapor SPT</option>
+            </select>
+          </label>
+          <label class="field">Unggah File JSON
+            <input type="file" id="fak-file" accept=".json,application/json" />
+          </label>
+          <button class="btn" id="fak-sample-btn">Muat Contoh (Termasuk Uang Muka)</button>
+          <button class="btn primary" id="fak-run-btn">Proses Faktur</button>
+          <button class="btn accent" id="fak-xlsx-btn" disabled>Export Excel (3 Sheet)</button>
+        </div>
+        <textarea id="fak-input" placeholder='Tempel JSON Payload detail faktur atau array daftar faktur...'></textarea>
+      </div>
+      <div id="fak-out" style="display:none">
+        <div class="grid-3" id="fak-stats" style="margin-bottom:16px"></div>
+        <div class="card">
+          <h2>Rekap per Faktur</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No</th><th>No Faktur</th><th>Kode</th><th>Tanggal</th><th>Lawan Transaksi</th><th>Referensi</th><th>Jenis</th><th class="num">DPP</th><th class="num">DPP Nilai Lain</th><th class="num">PPN</th><th>Catatan</th></tr></thead>
+              <tbody id="fak-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DOKUMEN LAIN MASUKAN -->
+    <section id="tab-doklain" class="panel">
+      <div class="card">
+        <h2>Rekap Dokumen Lain Pajak Masukan</h2>
+        <p class="sub">Tempel/unggah JSON <code>specialdocumentinputinvoice/list</code>. Untuk kode <code>04 - DPP Nilai Lain</code>, otomatis menghitung <code>DPP = round2(PPN / 0.11)</code> dan <code>Tarif PPN = round4(PPN / DPP Nilai Lain)</code>.</p>
+        <div class="controls">
+          <label class="field">Filter
+            <select id="dok-filter">
+              <option value="all">Semua Dokumen</option>
+              <option value="dup">Nomor Dokumen Sama</option>
+            </select>
+          </label>
+          <label class="field">Unggah File JSON
+            <input type="file" id="dok-file" accept=".json,application/json" />
+          </label>
+          <button class="btn" id="dok-sample-btn">Muat Contoh Data</button>
+          <button class="btn primary" id="dok-run-btn">Proses Dokumen Lain</button>
+          <button class="btn accent" id="dok-xlsx-btn" disabled>Export Excel</button>
+        </div>
+        <textarea id="dok-input" placeholder='Tempel JSON respons specialdocumentinputinvoice/list...'></textarea>
+      </div>
+      <div id="dok-out" style="display:none" class="card">
+        <h2>Hasil Rekap Dokumen Lain</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>No</th><th>Nama Penjual</th><th>No Dokumen</th><th>Kode Dokumen</th><th>Tanggal</th><th>Masa</th><th class="num">DPP</th><th class="num">DPP Nilai Lain</th><th class="num">Tarif PPN</th><th class="num">PPN</th></tr></thead>
+            <tbody id="dok-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. BUKTI POTONG (BPPU) -->
+    <section id="tab-bupot" class="panel">
+      <div class="card">
+        <h2>Rekap Bukti Potong Unifikasi (BPPU)</h2>
+        <p class="sub">Tempel/unggah JSON <code>GetMyWithholdingSlip</code> atau <code>getebupotbpuissued</code>. Otomatis menyaring <code>AMENDMENT</code>/<code>AMENDED</code>, menghitung tarif efektif bila <code>TaxRate</code> kosong, dan membuat 4 sheet rekap Excel.</p>
+        <div class="controls">
+          <label class="field">Mode
+            <select id="bp-mode">
+              <option value="mine">Bukti Potong Saya (Dipotong)</option>
+              <option value="issued">BPPU Diterbitkan (Memotong)</option>
+            </select>
+          </label>
+          <label class="field">Jenis Penghasilan
+            <select id="bp-status">
+              <option value="all">Semua</option>
+              <option value="final">Final</option>
+              <option value="nonfinal">Tidak Final</option>
+            </select>
+          </label>
+          <label class="field">Unggah File JSON
+            <input type="file" id="bp-file" accept=".json,application/json" />
+          </label>
+          <button class="btn" id="bp-sample-btn">Muat Contoh Data</button>
+          <button class="btn primary" id="bp-run-btn">Proses Bupot</button>
+          <button class="btn accent" id="bp-xlsx-btn" disabled>Export Excel (4 Sheet)</button>
+        </div>
+        <textarea id="bp-input" placeholder='Tempel JSON respons GetMyWithholdingSlip / getebupotbpuissued...'></textarea>
+      </div>
+      <div id="bp-out" style="display:none" class="card">
+        <h2>Rincian Bukti Potong</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>No</th><th>Masa</th><th>No Bukti Potong</th><th>Tanggal</th><th>Pemotong / Penerima</th><th>Pasal</th><th>Kode Objek</th><th>Jenis</th><th class="num">DPP</th><th class="num">Tarif</th><th class="num">PPh Dipotong</th></tr></thead>
+            <tbody id="bp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. UTILITAS: BPE, NAMA FILE & ZIP -->
+    <section id="tab-utilitas" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Konverter HTML BPE → PNG (2×) / PDF-1.4</h2>
+          <p class="sub">Konversi HTML <em>Bukti Penerimaan Elektronik</em> (respons <code>view-receipt</code>) langsung di browser menjadi PNG resolusi 2× atau PDF A4 standar tanpa server.</p>
+          <div class="controls">
+            <button class="btn" id="bpe-sample-btn">Muat Contoh HTML BPE</button>
+            <button class="btn primary" id="bpe-png-btn">Unduh PNG (2×)</button>
+            <button class="btn accent" id="bpe-pdf-btn">Unduh PDF-1.4</button>
+          </div>
+          <textarea id="bpe-input" placeholder="Tempel HTML Bukti Penerimaan Elektronik (BPE)..."></textarea>
+        </div>
+
+        <div class="card">
+          <h2>Pengatur Pola Nama File PDF</h2>
+          <p class="sub">Susun urutan komponen &amp; pemisah untuk penamaan file Faktur Pajak atau Bukti Potong (maks. 200 karakter, sanitasi karakter ilegal otomatis).</p>
+          <div class="controls">
+            <label class="field">Jenis Dokumen
+              <select id="nf-kind">
+                <option value="faktur">Faktur Pajak</option>
+                <option value="bupot">Bukti Potong</option>
+              </select>
+            </label>
+            <label class="field">Pemisah
+              <select id="nf-sep">
+                <option value="_">Garis bawah ( _ )</option>
+                <option value=" - ">Spasi strip spasi ( - )</option>
+                <option value="-">Strip ( - )</option>
+                <option value=" ">Spasi</option>
+              </select>
+            </label>
+          </div>
+          <div id="nf-fields" class="chip-list"></div>
+          <div style="margin-top:12px;font-size:12px;font-weight:600;color:var(--muted)">Pratinjau Hasil:</div>
+          <div id="nf-preview" class="preview-box" style="margin-top:4px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Penggabung File ke ZIP (STORE · CRC-32 Murni)</h2>
+        <p class="sub">Gabungkan beberapa file PDF/PNG/Excel lokal menjadi satu arsip <code>.zip</code> tanpa kompresi (cocok untuk PDF) langsung di browser.</p>
+        <div class="controls">
+          <input type="file" id="zip-files" multiple />
+          <label class="field">Nama Arsip ZIP
+            <input type="text" id="zip-name" value="Arsip_Pajak.zip" />
+          </label>
+          <button class="btn primary" id="zip-build-btn">Buat &amp; Unduh ZIP</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ==================== UTILITAS UMUM ====================
+    const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const BULAN_EN = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+    const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const p2 = (n) => String(n).padStart(2, '0');
+    const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
+    const rnd0 = (x) => { const n = Number(x) || 0; return Math.sign(n) * Math.round(Math.abs(n)); };
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+    const fmtRp = (n) => Math.round(Number(n) || 0).toLocaleString('id-ID');
+    const utc = (y, m, d) => Date.UTC(y, m - 1, d);
+    const isoOf = (y, m, d) => `${y}-${p2(m)}-${p2(d)}`;
+    const fmtDate = (t) => { const d = new Date(t); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
+    const dayName = (t) => HARI[new Date(t).getUTCDay()];
+    const daysBetween = (a, b) => Math.round((a - b) / 86400000);
+    const ACC = '_-* #,##0_-;\\-* #,##0_-;_-* "-"??_-;_-@_-';
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3800);
+    }
+    function saveBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    function readJsonInput(text) {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && parsed.Payload && Array.isArray(parsed.Payload.Data)) return parsed.Payload.Data;
+      if (parsed && Array.isArray(parsed.Data)) return parsed.Data;
+      return [parsed];
+    }
+    function bindFileToTextarea(fileId, textareaId) {
+      document.getElementById(fileId).addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        document.getElementById(textareaId).value = await f.text();
+        toast(`File "${f.name}" dimuat.`);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('#nav-tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#nav-tabs button').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('section.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ==================== 1. KALENDER PAJAK (UNIFIED SKB 2025-2027) ====================
+    const HOLIDAYS = {
+      2025: ['2025-01-01','2025-01-27','2025-01-28','2025-01-29','2025-03-28','2025-03-29','2025-03-31','2025-04-01','2025-04-02','2025-04-03','2025-04-04','2025-04-07',
+        '2025-04-18','2025-04-20','2025-05-01','2025-05-12','2025-05-13','2025-05-29','2025-05-30','2025-06-01','2025-06-06','2025-06-09','2025-06-27',
+        '2025-08-17','2025-08-18','2025-09-05','2025-12-25','2025-12-26'],
+      2026: ['2026-01-01','2026-01-16','2026-02-16','2026-02-17','2026-03-18','2026-03-19','2026-03-20','2026-03-21','2026-03-22','2026-03-23','2026-03-24',
+        '2026-04-03','2026-04-05','2026-05-01','2026-05-14','2026-05-15','2026-05-27','2026-05-28','2026-05-31','2026-06-01','2026-06-16',
+        '2026-08-17','2026-08-25','2026-12-24','2026-12-25'],
+      2027: ['2027-01-01','2027-01-05','2027-02-05','2027-02-06','2027-03-08','2027-03-09','2027-03-10','2027-03-11','2027-03-12','2027-03-15','2027-03-25','2027-03-26',
+        '2027-03-28','2027-05-01','2027-05-06','2027-05-17','2027-05-18','2027-05-19','2027-05-20','2027-06-01','2027-06-06','2027-08-15','2027-08-17',
+        '2027-12-24','2027-12-25','2027-12-26'],
+    };
+    const HOLSET = new Set([].concat(...Object.values(HOLIDAYS)));
+    const isOff = (t) => { const d = new Date(t), w = d.getUTCDay(); return w === 0 || w === 6 || HOLSET.has(isoOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())); };
+    function shiftOff(raw) { let due = raw; while (isOff(due)) due += 86400000; return { raw, due, shifted: due !== raw }; }
+    function countdown(due, todayUTC) {
+      const d = daysBetween(due, todayUTC);
+      if (d > 0) return { d, text: `${d} hari lagi` };
+      if (d === 0) return { d, text: 'HARI INI' };
+      return { d, text: `Lewat ${-d} hari` };
+    }
+    function calendarEvents(year, month) {
+      const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
+      const prevTxt = BULAN[prev.m - 1] + ' ' + prev.y;
+      const ev = [];
+      const add = (day, kind, title, sub, noShift) => {
+        const raw = day === 'end' ? Date.UTC(year, month, 0) : utc(year, month, day);
+        const sh = noShift ? { raw, due: raw, shifted: false } : shiftOff(raw);
+        ev.push({ due: sh.due, raw: sh.raw, shifted: sh.shifted, kind, title, sub });
+      };
+      add(15, 'bayar', 'PPh Pasal 21/26', 'Setor masa ' + prevTxt);
+      add(15, 'bayar', 'PPh Unifikasi', 'Setor masa ' + prevTxt + ' (Ps 4(2), 15, 22, 23/26)');
+      add(15, 'bayar', 'PPh Pasal 25', 'Bayar angsuran bulanan');
+      add(15, 'bayar', 'PPh Final PP 55 (UMKM)', 'Setor masa ' + prevTxt);
+      add(20, 'upload', 'Faktur Pajak', 'Batas akhir upload faktur pajak masa ' + prevTxt, true);
+      add(20, 'lapor', 'SPT Masa PPh 21/26', 'Lapor masa ' + prevTxt);
+      add(20, 'lapor', 'SPT Masa PPh Unifikasi', 'Lapor masa ' + prevTxt);
+      add('end', 'bayar', 'PPN', 'Setor masa ' + prevTxt + ' (sebelum SPT Masa PPN dilaporkan)');
+      add('end', 'lapor', 'SPT Masa PPN', 'Lapor masa ' + prevTxt);
+      if (month === 3) add(31, 'lapor', 'SPT Tahunan PPh Orang Pribadi', 'Lapor tahun pajak ' + (year - 1));
+      if (month === 4) add(30, 'lapor', 'SPT Tahunan PPh Badan', 'Lapor tahun pajak ' + (year - 1));
+      if (year === 2026 && month === 12) add(31, 'psa', 'Pengurangan Sanksi Administrasi (PSA) 100%', 'Batas akhir pengurangan sanksi 100% (mulai 8 Okt 2026)', true);
+      if (year === 2027 && month === 3) add(31, 'psa', 'Pengurangan Sanksi Administrasi (PSA) 50%', 'Batas akhir pengurangan sanksi 50% (1 Jan - 31 Mar 2027)', true);
+      if (year === 2027 && month === 6) add(30, 'psa', 'Pengurangan Sanksi Administrasi (PSA) 25%', 'Batas akhir pengurangan sanksi 25% (1 Apr - 30 Jun 2027)', true);
+      const ord = { bayar: 0, upload: 1, lapor: 2, psa: 3 };
+      return ev.sort((a, b) => a.due - b.due || ord[a.kind] - ord[b.kind]);
+    }
+
+    const kalMonth = document.getElementById('kal-month');
+    const kalYear = document.getElementById('kal-year');
+    const nowInit = new Date();
+    BULAN.forEach((b, i) => kalMonth.add(new Option(b, i + 1)));
+    [2025, 2026, 2027, 2028].forEach((y) => kalYear.add(new Option(y, y)));
+    kalMonth.value = nowInit.getMonth() + 1;
+    kalYear.value = Math.min(2028, Math.max(2025, nowInit.getFullYear()));
+
+    function renderKalender() {
+      const y = Number(kalYear.value), m = Number(kalMonth.value);
+      const td = new Date(), todayUTC = utc(td.getFullYear(), td.getMonth() + 1, td.getDate());
+      const ev = calendarEvents(y, m);
+      document.getElementById('kal-tbody').innerHTML = ev.map((e) => {
+        const cd = countdown(e.due, todayUTC);
+        const cdCls = cd.d < 0 ? 'muted' : (cd.d <= 3 ? 'tag danger' : (cd.d <= 7 ? 'tag warn' : 'tag ok'));
+        const shiftNote = e.shifted ? `<br><span class="muted">Geser dari ${fmtDate(e.raw)} (libur/akhir pekan)</span>` : '';
+        return `<tr>
+          <td><strong>${fmtDate(e.due)}</strong></td>
+          <td>${dayName(e.due)}</td>
+          <td><span class="tag ${e.kind}">${e.kind.toUpperCase()}</span></td>
+          <td><strong>${esc(e.title)}</strong></td>
+          <td>${esc(e.sub)}${shiftNote}</td>
+          <td><span class="${cdCls}">${esc(cd.text)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+    kalMonth.addEventListener('change', renderKalender);
+    kalYear.addEventListener('change', renderKalender);
+    document.getElementById('kal-today-btn').addEventListener('click', () => {
+      const d = new Date();
+      kalMonth.value = d.getMonth() + 1;
+      kalYear.value = Math.min(2028, Math.max(2025, d.getFullYear()));
+      renderKalender();
+    });
+    renderKalender();
+
+    // ==================== 2. SPT MASA & DENDA ====================
+    const SPT_TYPES = [
+      { code: 'VAT_VAT', label: 'SPT Masa PPN', kind: 'ppn', denda: 500000 },
+      { code: 'ICT_WIT', label: 'SPT Masa PPh 21/26', kind: 'pph', denda: 100000 },
+      { code: 'ICT_WT', label: 'SPT Masa PPh Unifikasi', kind: 'pph', denda: 100000 },
+    ];
+    const sptYearSel = document.getElementById('spt-year');
+    for (let y = Math.max(2025, nowInit.getFullYear()); y >= 2025; y--) sptYearSel.add(new Option(y, y));
+    const periodOf = (it) => { const m = /^(\d{2})\d{2}(\d{4})$/.exec(String((it && it.TaxPeriodCode) || '')); return m ? { month: Number(m[1]), year: Number(m[2]) } : null; };
+    function revOf(it) {
+      const m = /\/(\d+)\s*$/.exec(String(it.ReturnSheetNumber || ''));
+      if (m) return Number(m[1]);
+      const a = /amend\w*\s*(\d+)/i.exec(String(it.ReturnSheetModel || ''));
+      return a ? Number(a[1]) : 0;
+    }
+    const isBadSpt = (it) => /reject|cancel|delete|batal|tolak/i.test(String(it.ReturnSheetStatusCode || ''));
+    const DATE_FIELDS = ['SubmitTimestamp','SubmitDate','SubmissionDate','SubmittedDate','ReportDate','LastUpdatedDate'];
+    function toDay(v) {
+      if (v === null || v === undefined || v === '') return null;
+      if (typeof v === 'number' || /^\d{9,}$/.test(String(v))) {
+        let n = Number(v); if (!(n > 0)) return null; if (n < 1e11) n *= 1000;
+        const d = new Date(n); return utc(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      }
+      const s = String(v), m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+      if (m) {
+        if (/(Z|[+-]\d{2}:?\d{2})$/.test(s)) { const t = Date.parse(s); if (!isNaN(t)) { const d = new Date(t); return utc(d.getFullYear(), d.getMonth() + 1, d.getDate()); } }
+        return utc(+m[1], +m[2], +m[3]);
+      }
+      const m2 = /^(\d{2})[\/-](\d{2})[\/-](\d{4})/.exec(s);
+      return m2 ? utc(+m2[3], +m2[2], +m2[1]) : null;
+    }
+    function reportDay(it) {
+      for (const f of DATE_FIELDS) { const t = toDay(it[f]); if (t !== null) return { t, field: f }; }
+      return { t: null, field: '' };
+    }
+    function reportDeadline(kind, year, month) {
+      const ny = month === 12 ? year + 1 : year, nm = month === 12 ? 1 : month + 1;
+      return shiftOff(kind === 'ppn' ? Date.UTC(ny, nm, 0) : utc(ny, nm, 20));
+    }
+    function analyzeSpt(items, year, today) {
+      const good = items.filter((it) => !isBadSpt(it));
+      const todayUTC = utc(today.getFullYear(), today.getMonth() + 1, today.getDate());
+      const curY = today.getFullYear(), curM = today.getMonth() + 1;
+      const lastMonth = Number(year) < curY ? 12 : Number(year) === curY ? curM - 1 : 0;
+      const rows = [], typesWithoutData = [], fieldsUsed = new Set();
+      for (const T of SPT_TYPES) {
+        const ofType = good.filter((it) => it.TaxTypeCode === T.code);
+        if (!ofType.length) { typesWithoutData.push(T.label); continue; }
+        for (let month = 1; month <= lastMonth; month++) {
+          const cand = ofType.filter((it) => { const p = periodOf(it); return p && p.year === Number(year) && p.month === month; });
+          const dl = reportDeadline(T.kind, Number(year), month);
+          const row = { type: T, month, year: Number(year), deadline: dl, status: '', reportT: null, late: null, denda: 0 };
+          if (!cand.length) {
+            const over = daysBetween(todayUTC, dl.due);
+            if (over > 0) { row.status = 'Belum lapor (lewat jatuh tempo)'; row.late = over; row.denda = T.denda; }
+            else { row.status = 'Belum lapor (belum jatuh tempo)'; row.late = over; }
+          } else {
+            const normals = cand.filter((it) => revOf(it) === 0);
+            const pool = normals.length ? normals : cand;
+            const dated = pool.map((it) => ({ it, d: reportDay(it) })).filter((x) => x.d.t !== null).sort((a, b) => a.d.t - b.d.t);
+            const pick = dated.length ? dated[0] : { it: pool[0], d: { t: null, field: '' } };
+            if (pick.d.t === null) row.status = 'Sudah lapor (tanggal lapor tidak terbaca)';
+            else {
+              fieldsUsed.add(pick.d.field); row.reportT = pick.d.t;
+              const late = daysBetween(pick.d.t, dl.due);
+              if (late > 0) { row.status = 'Sudah lapor - telat'; row.late = late; row.denda = T.denda; }
+              else { row.status = 'Sudah lapor - tepat waktu'; row.late = 0; }
+            }
+          }
+          rows.push(row);
+        }
+      }
+      return { rows, typesWithoutData, fieldsUsed: [...fieldsUsed], lastMonth, todayUTC };
+    }
+
+    let lastSptResult = null;
+    bindFileToTextarea('spt-file', 'spt-input');
+    document.getElementById('spt-sample-btn').addEventListener('click', () => {
+      const y = Number(sptYearSel.value);
+      const sample = {
+        Payload: {
+          Data: [
+            { RecordId: '1', TaxTypeCode: 'VAT_VAT', TaxPeriodCode: `0101${y}`, ReturnSheetNumber: 'SPT-PPN/0', SubmitDate: `${y}-02-26` },
+            { RecordId: '2', TaxTypeCode: 'VAT_VAT', TaxPeriodCode: `0202${y}`, ReturnSheetNumber: 'SPT-PPN/0', SubmitDate: `${y}-04-04` },
+            { RecordId: '3', TaxTypeCode: 'ICT_WIT', TaxPeriodCode: `0101${y}`, ReturnSheetNumber: 'SPT-21/0', SubmitDate: `${y}-02-19` },
+            { RecordId: '4', TaxTypeCode: 'ICT_WT', TaxPeriodCode: `0101${y}`, ReturnSheetNumber: 'SPT-UNI/0', SubmitDate: `${y}-02-23` },
+          ]
+        }
+      };
+      document.getElementById('spt-input').value = JSON.stringify(sample, null, 2);
+      toast('Contoh data SPT dimuat.');
+    });
+
+    document.getElementById('spt-run-btn').addEventListener('click', () => {
+      try {
+        const items = readJsonInput(document.getElementById('spt-input').value);
+        const year = Number(sptYearSel.value);
+        const today = new Date();
+        const res = analyzeSpt(items, year, today);
+        lastSptResult = { res, year, today };
+        const totalDenda = res.rows.reduce((s, r) => s + r.denda, 0);
+        const nTelat = res.rows.filter((r) => /telat/.test(r.status)).length;
+        const nBelum = res.rows.filter((r) => /^Belum lapor/.test(r.status)).length;
+        document.getElementById('spt-stats').innerHTML = `
+          <div class="stat"><div class="k">Masa Dicek</div><div class="v">${res.rows.length}</div></div>
+          <div class="stat"><div class="k">Telat / Belum Lapor</div><div class="v">${nTelat} / ${nBelum}</div></div>
+          <div class="stat"><div class="k">Potensi Denda (Ps 7 KUP)</div><div class="v" style="color:var(--danger)">Rp ${fmtRp(totalDenda)}</div></div>`;
+        const prevM = today.getMonth() === 0 ? 12 : today.getMonth();
+        const prevY = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+        document.getElementById('spt-monthly-sub').textContent = `Masa pajak ${BULAN[prevM - 1]} ${prevY}`;
+        const monthlyRows = analyzeSpt(items, prevY, today).rows.filter((r) => r.month === prevM);
+        document.getElementById('spt-monthly-tbody').innerHTML = monthlyRows.length ? monthlyRows.map((r) => `<tr>
+          <td><strong>${esc(r.type.label)}</strong></td>
+          <td>${fmtDate(r.deadline.due)}</td>
+          <td>${r.reportT ? fmtDate(r.reportT) : '-'}</td>
+          <td><span class="tag ${/tepat/.test(r.status) ? 'ok' : 'danger'}">${esc(r.status)}</span></td>
+          <td>${r.late > 0 ? r.late : '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5" class="muted">Tidak ada data SPT untuk masa bulan lalu.</td></tr>';
+        document.getElementById('spt-year-tbody').innerHTML = res.rows.map((r, i) => `<tr>
+          <td>${i + 1}</td>
+          <td>${esc(r.type.label)}</td>
+          <td>${BULAN[r.month - 1]} ${r.year}</td>
+          <td>${fmtDate(r.deadline.due)}</td>
+          <td>${r.reportT ? fmtDate(r.reportT) : '-'}</td>
+          <td><span class="tag ${/tepat/.test(r.status) ? 'ok' : (/belum jatuh/.test(r.status) ? 'warn' : 'danger')}">${esc(r.status)}</span></td>
+          <td class="num">${r.late > 0 ? r.late : '-'}</td>
+          <td class="num">${r.denda ? fmtRp(r.denda) : '-'}</td>
+        </tr>`).join('');
+        document.getElementById('spt-out').style.display = 'block';
+        document.getElementById('spt-xlsx-btn').disabled = !res.rows.length;
+        toast('Analisis SPT selesai.');
+      } catch (e) { toast('Error JSON: ' + e.message); }
+    });
+
+    document.getElementById('spt-xlsx-btn').addEventListener('click', () => {
+      if (!lastSptResult || typeof XLSX === 'undefined') return toast('Library XLSX belum siap.');
+      const { res, year, today } = lastSptResult;
+      const head = ['No','Jenis SPT','Masa Pajak','Batas Lapor','Tanggal Lapor (SPT Normal)','Telat / Lewat (hari)','Potensi Denda (Rp)'];
+      const toArr = (r, i) => [i + 1, r.type.label, `${BULAN[r.month - 1]} ${r.year}`, fmtDate(r.deadline.due), r.reportT ? fmtDate(r.reportT) : '', r.late > 0 ? r.late : '', r.denda || ''];
+      const prob = res.rows.filter((r) => /^Belum lapor/.test(r.status) || /telat/.test(r.status));
+      const mk = (rows) => {
+        const ws = XLSX.utils.aoa_to_sheet([head, ...rows.map(toArr)]);
+        ws['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 18 }];
+        return ws;
+      };
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, mk(prob), 'DATA');
+      XLSX.utils.book_append_sheet(wb, mk(res.rows), 'SEMUA');
+      const sum = [['Ringkasan SPT Masa', `Tahun ${year}`], ['Dicek per tanggal', fmtDate(res.todayUTC)], [],
+        ['Jenis SPT','Masa Dicek','Tepat Waktu','Telat Lapor','Belum Lapor (Lewat)','Belum Lapor (Belum JT)','Potensi Denda (Rp)']];
+      for (const T of SPT_TYPES) {
+        const rs = res.rows.filter((r) => r.type === T);
+        if (!rs.length) continue;
+        sum.push([T.label, rs.length, rs.filter((r) => r.status === 'Sudah lapor - tepat waktu').length, rs.filter((r) => /telat/.test(r.status)).length,
+          rs.filter((r) => r.status === 'Belum lapor (lewat jatuh tempo)').length, rs.filter((r) => r.status === 'Belum lapor (belum jatuh tempo)').length,
+          rs.reduce((s, r) => s + r.denda, 0)]);
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Ringkasan');
+      XLSX.writeFile(wb, `Laporan_SPT_Masa_${year}.xlsx`);
+    });
+
+    // ==================== 3. FAKTUR PAJAK & PRO RATA ====================
+    function masaNo(v) {
+      if (v == null) return 0;
+      const t = String(v).trim().toLowerCase();
+      let m = /^td\.?007\s*(\d{1,2})$/.exec(t) || /^(\d{1,2})$/.exec(t) || /^\d{4}[-\/](\d{1,2})/.exec(t);
+      if (m) { const n = Number(m[1]); return n >= 1 && n <= 12 ? n : 0; }
+      const w = t.replace(/[^a-z]/g, '');
+      for (let i = 0; i < 12; i++) if (w === BULAN[i].toLowerCase() || w === BULAN_EN[i]) return i + 1;
+      return 0;
+    }
+    const masaName = (c) => { const n = masaNo(c); return n ? BULAN[n - 1] : (c || ''); };
+    function tarifPpn(it, noFaktur) {
+      const v = Number(it.VATRate != null ? it.VATRate : (it.TaxRate != null ? it.TaxRate : it.PPNRate));
+      if (v > 0) return v > 1 ? v / 100 : v;
+      return String(noFaktur).substring(0, 2) === '05' ? 0.012 : 0.12;
+    }
+    function allocate(target, weights) {
+      const n = weights.length, scale = Number.isInteger(target) ? 1 : 100, T = Math.round(target * scale);
+      let W = weights.reduce((a, x) => a + x, 0);
+      const w = W > 0 ? weights : weights.map(() => 1); W = W > 0 ? W : n;
+      const out = w.map((x) => Math.round(T * x / W));
+      const diff = T - out.reduce((a, x) => a + x, 0);
+      if (diff) out[w.indexOf(Math.max(...w))] += diff;
+      return out.map((x) => x / scale);
+    }
+    function prorata(rows, adj) {
+      const wDpp = rows.map((d) => Math.max(0, d.dppPokok || 0));
+      const pick = (key) => { const w = rows.map((d) => Math.max(0, d[key] || 0)); return w.some((x) => x > 0) ? w : wDpp; };
+      const dpp = allocate(adj.dpp, wDpp), lain = allocate(adj.lain, pick('dppLain')), ppn = allocate(adj.ppn, pick('ppn'));
+      rows.forEach((d, i) => {
+        d.dppPokok = dpp[i]; d.dppLain = lain[i]; d.ppn = ppn[i];
+        d.dpp = d.otherCheck ? lain[i] : dpp[i];
+        d.netto = r2(dpp[i] + ppn[i]);
+      });
+    }
+    function ppnRekap(sum, tabel) {
+      const r = rnd0(sum);
+      return tabel != null && Math.abs(r - rnd0(tabel)) <= 1 ? rnd0(tabel) : r;
+    }
+    function buildFakturRows(payload, noUrut) {
+      const p = payload || {};
+      let f = p.FormDataObj;
+      if (!f && p.FormData) { try { f = JSON.parse(p.FormData); } catch (e) {} }
+      f = f || {};
+      const td = f.TransactionDocumentData || {}, by = f.BuyerInformationData || {};
+      const det = f.TransactionDetailsData || {}, items = det.Rows || [], foot = det.FooterRow || {};
+      const noFaktur = p.TaxInvoiceNumber || td.TaxInvoiceNumber || '-';
+      const jenisDp = td.DownPayment === true ? 'Uang Muka' : td.RestOfPayment === true ? 'Pelunasan' : '';
+      const numOrNull = (v) => (v != null && v !== '' && !isNaN(Number(v)) ? Number(v) : null);
+      const adj = jenisDp && numOrNull(foot.TaxBase) != null && numOrNull(foot.VAT) != null
+        ? { dpp: numOrNull(foot.TaxBase), lain: numOrNull(foot.OtherTaxBase) || 0, ppn: numOrNull(foot.VAT) } : null;
+      const base = {
+        noUrut, noFaktur, kode: String(noFaktur).substring(0, 2) || '-',
+        tgl: String(p.TaxInvoiceDate || td.InvoiceDate || '-').slice(0, 10),
+        penjual: p.SellerName || p.SellerTaxpayerName || '-',
+        pembeli: by.BuyerTaxpayerNameInClear || p.BuyerTaxpayerNameClear || p.BuyerName || '-',
+        ref: td.Reference || p.Reference || '-',
+        status: p.TaxInvoiceStatus || p.InvoiceStatus || '-',
+        masa: masaName(p.TaxInvoicePeriod || td.Period),
+        tahun: p.TaxInvoiceYear || td.Year || '',
+        reported: p.IsReported === true || /^YES|TRUE$/i.test(String(p.IsReported || '')),
+        jenis: jenisDp, adj, ppnList: numOrNull(p.VAT), catatan: ''
+      };
+      if (!items.length) {
+        const dppPokok = r2(p.TaxBase || 0), dppLain = r2(p.OtherTaxBase || 0), ppn = r2(p.VAT || 0);
+        return [Object.assign({}, base, { no: 1, namaBarang: '(Ringkasan Daftar)', harga: dppPokok, qty: 1, gross: dppPokok, potongan: 0, dppPokok, dppLain, dpp: dppLain || dppPokok, ppn, tarif: tarifPpn(p, noFaktur), netto: r2(dppPokok + ppn) })];
+      }
+      const out = items.map((it, idx) => {
+        const potongan = Number(it.Discount) || 0, gross = Number(it.TotalPrice) || 0;
+        const taxBase = it.TaxBase != null ? Number(it.TaxBase) : gross - potongan;
+        const ppn = Number(it.VAT) || 0;
+        return Object.assign({}, base, {
+          no: idx + 1, namaBarang: it.Name || '-', harga: Number(it.UnitPrice) || 0, qty: Number(it.Quantity) || 0,
+          gross, potongan, dppPokok: r2(taxBase), dppLain: it.OtherTaxBase != null ? r2(it.OtherTaxBase) : 0,
+          dpp: r2(it.OtherTaxBaseCheck ? Number(it.OtherTaxBase) : taxBase), ppn,
+          tarif: tarifPpn(it, noFaktur), otherCheck: !!it.OtherTaxBaseCheck, netto: r2(taxBase + ppn)
+        });
+      });
+      if (adj) prorata(out, adj);
+      return out;
+    }
+
+    let lastFakData = null;
+    bindFileToTextarea('fak-file', 'fak-input');
+    document.getElementById('fak-sample-btn').addEventListener('click', () => {
+      const sample = [
+        {
+          TaxInvoiceNumber: '04002600123456789', TaxInvoiceDate: '2026-11-15', BuyerName: 'PT NUSANTARA MAJU', Reference: 'INV-2026-001',
+          TaxInvoiceStatus: 'APPROVED', TaxInvoicePeriod: 'TD.00711', TaxInvoiceYear: '2026', IsReported: true, VAT: 1100000,
+          FormDataObj: {
+            TransactionDocumentData: { DownPayment: true, Reference: 'INV-2026-001' },
+            TransactionDetailsData: {
+              Rows: [
+                { Name: 'Jasa Konsultasi Pajak', UnitPrice: 15000000, Quantity: 1, TotalPrice: 15000000, Discount: 0, TaxBase: 15000000, OtherTaxBase: 13750000, OtherTaxBaseCheck: true, VAT: 1650000, VATRate: 12 },
+                { Name: 'Review SPT Tahunan', UnitPrice: 5000000, Quantity: 1, TotalPrice: 5000000, Discount: 0, TaxBase: 5000000, OtherTaxBase: 4583333.33, OtherTaxBaseCheck: true, VAT: 550000, VATRate: 12 }
+              ],
+              FooterRow: { TaxBase: 10000000, OtherTaxBase: 9166666.67, VAT: 1100000 }
+            }
+          }
+        },
+        {
+          TaxInvoiceNumber: '01002600987654321', TaxInvoiceDate: '2026-11-20', BuyerName: 'CV SINAR ABADI', Reference: 'INV-2026-001',
+          TaxInvoiceStatus: 'APPROVED', TaxInvoicePeriod: 'TD.00711', TaxInvoiceYear: '2026', IsReported: false, TaxBase: 5000000, OtherTaxBase: 0, VAT: 600000
+        }
+      ];
+      document.getElementById('fak-input').value = JSON.stringify(sample, null, 2);
+      toast('Contoh data faktur (termasuk Uang Muka pro rata) dimuat.');
+    });
+
+    document.getElementById('fak-run-btn').addEventListener('click', () => {
+      try {
+        const raw = readJsonInput(document.getElementById('fak-input').value);
+        const kind = document.getElementById('fak-kind').value;
+        const filterMode = document.getElementById('fak-filter').value;
+        const itemRows = raw.flatMap((p, idx) => buildFakturRows(p, idx + 1));
+        const map = new Map();
+        for (const d of itemRows) {
+          if (!map.has(d.noUrut)) map.set(d.noUrut, Object.assign({}, d, { gross: 0, potongan: 0, dppPokok: 0, dppLain: 0, ppn: 0 }));
+          const g = map.get(d.noUrut);
+          g.gross += d.gross; g.potongan += d.potongan; g.dppPokok += d.dppPokok; g.dppLain += d.dppLain; g.ppn += d.ppn;
+        }
+        let summary = [...map.values()].map((g) => {
+          g.gross = r2(g.gross); g.potongan = r2(g.potongan); g.dppPokok = r2(g.dppPokok); g.dppLain = r2(g.dppLain);
+          g.ppn = g.adj ? rnd0(g.adj.ppn) : ppnRekap(g.ppn, g.ppnList);
+          return g;
+        });
+        if (filterMode === 'dup') {
+          const cnt = new Map();
+          summary.forEach((g) => { const k = String(g.ref || '').trim().toUpperCase(); if (k && k !== '-') cnt.set(k, (cnt.get(k) || 0) + 1); });
+          summary = summary.filter((g) => (cnt.get(String(g.ref || '').trim().toUpperCase()) || 0) >= 2);
+        } else if (filterMode === 'unreported') {
+          summary = summary.filter((g) => !g.reported);
+        }
+        lastFakData = { itemRows, summary, kind };
+        const totDpp = summary.reduce((s, g) => s + g.dppPokok, 0);
+        const totPpn = summary.reduce((s, g) => s + g.ppn, 0);
+        document.getElementById('fak-stats').innerHTML = `
+          <div class="stat"><div class="k">Jumlah Faktur</div><div class="v">${summary.length}</div></div>
+          <div class="stat"><div class="k">Total DPP</div><div class="v">Rp ${fmtRp(totDpp)}</div></div>
+          <div class="stat"><div class="k">Total PPN</div><div class="v" style="color:var(--primary)">Rp ${fmtRp(totPpn)}</div></div>`;
+        document.getElementById('fak-tbody').innerHTML = summary.map((g) => `<tr>
+          <td>${g.noUrut}</td>
+          <td><code>${esc(g.noFaktur)}</code></td>
+          <td>${esc(g.kode)}</td>
+          <td>${esc(g.tgl)}</td>
+          <td>${esc(kind === 'inputinvoice' ? g.penjual : g.pembeli)}</td>
+          <td>${esc(g.ref)}</td>
+          <td>${g.jenis ? `<span class="tag bayar">${esc(g.jenis)}</span>` : '-'}</td>
+          <td class="num">${fmtRp(g.dppPokok)}</td>
+          <td class="num">${fmtRp(g.dppLain)}</td>
+          <td class="num"><strong>${fmtRp(g.ppn)}</strong></td>
+          <td>${esc(g.catatan || (g.reported ? 'Dilaporkan' : 'Belum Lapor'))}</td>
+        </tr>`).join('') || '<tr><td colspan="11" class="muted">Tidak ada data yang cocok.</td></tr>';
+        document.getElementById('fak-out').style.display = 'block';
+        document.getElementById('fak-xlsx-btn').disabled = !summary.length;
+        toast('Faktur berhasil diproses.');
+      } catch (e) { toast('Error JSON: ' + e.message); }
+    });
+
+    document.getElementById('fak-xlsx-btn').addEventListener('click', () => {
+      if (!lastFakData || typeof XLSX === 'undefined') return toast('Library XLSX belum siap.');
+      const { itemRows, summary, kind } = lastFakData;
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.aoa_to_sheet([
+        ['No','No Faktur','Kode','Tanggal','Lawan Transaksi','Nama Barang','Harga','Qty','Gross','Potongan','DPP','DPP Nilai Lain','Tarif PPN','PPN','Referensi','Jenis Faktur'],
+        ...itemRows.map((d) => [d.noUrut, d.noFaktur, d.kode, d.tgl, kind === 'inputinvoice' ? d.penjual : d.pembeli, d.namaBarang, d.harga, d.qty, d.gross, d.potongan, d.dppPokok, d.dppLain, d.tarif, d.ppn, d.ref, d.jenis])
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Data Faktur Pajak');
+      const ws2 = XLSX.utils.aoa_to_sheet([
+        ['No','No Faktur','Kode','Tanggal','Lawan Transaksi','DPP','DPP Nilai Lain','PPN','Referensi','Jenis Faktur'],
+        ...summary.map((g) => [g.noUrut, g.noFaktur, g.kode, g.tgl, kind === 'inputinvoice' ? g.penjual : g.pembeli, g.dppPokok, g.dppLain, g.ppn, g.ref, g.jenis])
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws2, 'Rekap per Faktur');
+      const bMap = new Map();
+      for (const d of itemRows) {
+        const k = d.namaBarang.toLowerCase();
+        if (!bMap.has(k)) bMap.set(k, { nama: d.namaBarang, gross: 0, dpp: 0, ppn: 0 });
+        const b = bMap.get(k); b.gross += d.gross; b.dpp += d.dppPokok; b.ppn += d.ppn;
+      }
+      const ws3 = XLSX.utils.aoa_to_sheet([['No','Nama Barang','Total Harga','DPP','PPN'], ...[...bMap.values()].map((b, i) => [i + 1, b.nama, r2(b.gross), r2(b.dpp), r2(b.ppn)])]);
+      XLSX.utils.book_append_sheet(wb, ws3, 'Rekap per Barang');
+      XLSX.writeFile(wb, `Rincian_Faktur_${kind === 'inputinvoice' ? 'Masukan' : 'Keluaran'}.xlsx`);
+    });
+
+    // ==================== 4. DOKUMEN LAIN MASUKAN ====================
+    let lastDokRows = null;
+    bindFileToTextarea('dok-file', 'dok-input');
+    document.getElementById('dok-sample-btn').addEventListener('click', () => {
+      const sample = {
+        Payload: {
+          Data: [
+            { SellerTaxpayerName: 'PT TELEKOMUNIKASI INDONESIA', DocumentNumber: 'TAG-2026-1101', Description: '04 - Other Tax Base', DocumentDate: '2026-11-05', Period: 'TD.00711', Year: '2026', OtherTaxBase: 9166667, TaxBase: 10000000, VAT: 1100000 },
+            { SellerTaxpayerName: 'PT PLN PERSERO', DocumentNumber: 'TAG-2026-1102', Description: '01 - Normal', DocumentDate: '2026-11-10', Period: 'TD.00711', Year: '2026', OtherTaxBase: 0, TaxBase: 5000000, VAT: 550000 }
+          ]
+        }
+      };
+      document.getElementById('dok-input').value = JSON.stringify(sample, null, 2);
+      toast('Contoh Dokumen Lain dimuat.');
+    });
+
+    document.getElementById('dok-run-btn').addEventListener('click', () => {
+      try {
+        const items = readJsonInput(document.getElementById('dok-input').value);
+        let rows = items.map((it, i) => {
+          const kode = String(it.Description || '').replace(/Other Tax Base/i, 'DPP Nilai Lain');
+          const o = Number(it.OtherTaxBase), t = Number(it.TaxBase);
+          const dppLain = it.OtherTaxBase != null && !isNaN(o) && o !== 0 ? o : (isNaN(t) ? 0 : t);
+          const ppn = Number(it.VAT) || 0;
+          const dpp = kode.trim().toLowerCase() === '04 - dpp nilai lain' ? r2(ppn / 0.11) : dppLain;
+          const tarif = dppLain ? Math.round((ppn / dppLain) * 10000) / 10000 : 0;
+          return { no: i + 1, penjual: it.SellerTaxpayerName || it.SellerTaxpayerNameClear || '-', nomor: it.DocumentNumber || '-', kode, tgl: String(it.DocumentDate || '').slice(0, 10), masa: masaName(it.Period), tahun: it.Year || '', dpp, dppLain, tarif, ppn };
+        });
+        if (document.getElementById('dok-filter').value === 'dup') {
+          const cnt = new Map();
+          rows.forEach((r) => cnt.set(r.nomor.toUpperCase(), (cnt.get(r.nomor.toUpperCase()) || 0) + 1));
+          rows = rows.filter((r) => (cnt.get(r.nomor.toUpperCase()) || 0) >= 2);
+        }
+        lastDokRows = rows;
+        document.getElementById('dok-tbody').innerHTML = rows.map((r) => `<tr>
+          <td>${r.no}</td><td>${esc(r.penjual)}</td><td><code>${esc(r.nomor)}</code></td><td>${esc(r.kode)}</td>
+          <td>${esc(r.tgl)}</td><td>${esc(r.masa)} ${esc(r.tahun)}</td>
+          <td class="num">${fmtRp(r.dpp)}</td><td class="num">${fmtRp(r.dppLain)}</td>
+          <td class="num">${(r.tarif * 100).toFixed(2)}%</td><td class="num"><strong>${fmtRp(r.ppn)}</strong></td>
+        </tr>`).join('') || '<tr><td colspan="10" class="muted">Tidak ada data.</td></tr>';
+        document.getElementById('dok-out').style.display = 'block';
+        document.getElementById('dok-xlsx-btn').disabled = !rows.length;
+        toast('Dokumen Lain berhasil diproses.');
+      } catch (e) { toast('Error JSON: ' + e.message); }
+    });
+
+    document.getElementById('dok-xlsx-btn').addEventListener('click', () => {
+      if (!lastDokRows || typeof XLSX === 'undefined') return toast('Library XLSX belum siap.');
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['No','Nama Penjual','No Dokumen','Kode Dokumen','Tanggal Dokumen','Masa Pajak','Tahun','DPP','DPP Nilai Lain','Tarif PPN','PPN'],
+        ...lastDokRows.map((r) => [r.no, r.penjual, r.nomor, r.kode, r.tgl, r.masa, r.tahun, r.dpp, r.dppLain, r.tarif, r.ppn])
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, 'data');
+      XLSX.writeFile(wb, 'Dokumen_Lain_Masukan.xlsx');
+    });
+
+    // ==================== 5. BUKTI POTONG (BPPU) ====================
+    let lastBpData = null;
+    bindFileToTextarea('bp-file', 'bp-input');
+    document.getElementById('bp-sample-btn').addEventListener('click', () => {
+      const sample = {
+        Payload: {
+          Data: [
+            { RecordId: 'bp1', TaxPeriodCode: '11112026', WithholdingSlipsNumber: '2611ABC01', WithholdingSlipsDate: '2026-11-20', WithholdingSlipsStatus: 'NORMAL', EmployerNik: '0011223344556000', EmployerName: 'PT KLIEN UTAMA', Name: 'PT PENERIMA JASA', TaxIdentificationNumber: '0099887766554000', TaxArticle: 'Pasal 23', TaxObjectCode: '24-104-57', IncomeTaxStatus: 'Tidak Final', TaxBase: 10000000, TaxRate: 2, IncomeTax: 200000 },
+            { RecordId: 'bp2', TaxPeriodCode: '11112026', WithholdingSlipsNumber: '2611ABC02', WithholdingSlipsDate: '2026-11-25', WithholdingSlipsStatus: 'NORMAL', EmployerNik: '0011223344556000', EmployerName: 'PT KLIEN UTAMA', Name: 'PT PROPERTI SEJAHTERA', TaxIdentificationNumber: '0055443322110000', TaxArticle: 'Pasal 4(2)', TaxObjectCode: '28-403-02', IncomeTaxStatus: 'Final', TaxBase: 25000000, TaxRate: 0, IncomeTax: 2500000 }
+          ]
+        }
+      };
+      document.getElementById('bp-input').value = JSON.stringify(sample, null, 2);
+      toast('Contoh data Bukti Potong dimuat.');
+    });
+
+    document.getElementById('bp-run-btn').addEventListener('click', () => {
+      try {
+        const items = readJsonInput(document.getElementById('bp-input').value);
+        const issued = document.getElementById('bp-mode').value === 'issued';
+        const stFilter = document.getElementById('bp-status').value;
+        const statusOf = (it) => /tidak|non/i.test(String(it.IncomeTaxStatus || '')) ? 'nonfinal' : (/final/i.test(String(it.IncomeTaxStatus || '')) ? 'final' : '');
+        const tarifOf = (it) => { const t = Number(it.TaxRate) || 0; if (t > 0) return t / 100; const b = Number(it.TaxBase) || 0; return b > 0 ? Math.round((Number(it.IncomeTax) || 0) / b * 10000) / 10000 : 0; };
+        const filtered = items.filter((it) => !/amend|pembetulan/i.test(String(it.WithholdingSlipsStatus || '')))
+          .filter((it) => stFilter === 'all' || statusOf(it) === stFilter)
+          .map((it, i) => {
+            const p = periodOf(it);
+            return {
+              no: i + 1, masa: p ? `${BULAN[p.month - 1]} ${p.year}` : '-', nomor: it.WithholdingSlipsNumber || '-',
+              tgl: String(it.WithholdingSlipsDate || '').slice(0, 10),
+              pihak: issued ? (it.Name || '-') : (it.EmployerName || '-'),
+              npwp: issued ? (it.TaxIdentificationNumber || '-') : (it.EmployerNik || '-'),
+              pasal: it.TaxArticle || '-', kode: it.TaxObjectCode || '-', jenis: it.IncomeTaxStatus || '-',
+              dpp: Number(it.TaxBase) || 0, tarif: tarifOf(it), pph: Number(it.IncomeTax) || 0
+            };
+          });
+        lastBpData = { rows: filtered, issued };
+        document.getElementById('bp-tbody').innerHTML = filtered.map((r) => `<tr>
+          <td>${r.no}</td><td>${esc(r.masa)}</td><td><code>${esc(r.nomor)}</code></td><td>${esc(r.tgl)}</td>
+          <td>${esc(r.pihak)}</td><td>${esc(r.pasal)}</td><td>${esc(r.kode)}</td><td>${esc(r.jenis)}</td>
+          <td class="num">${fmtRp(r.dpp)}</td><td class="num">${(r.tarif * 100).toFixed(2)}%</td><td class="num"><strong>${fmtRp(r.pph)}</strong></td>
+        </tr>`).join('') || '<tr><td colspan="11" class="muted">Tidak ada data.</td></tr>';
+        document.getElementById('bp-out').style.display = 'block';
+        document.getElementById('bp-xlsx-btn').disabled = !filtered.length;
+        toast('Bukti Potong berhasil diproses.');
+      } catch (e) { toast('Error JSON: ' + e.message); }
+    });
+
+    document.getElementById('bp-xlsx-btn').addEventListener('click', () => {
+      if (!lastBpData || typeof XLSX === 'undefined') return toast('Library XLSX belum siap.');
+      const { rows, issued } = lastBpData;
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['No','Masa Pajak','Nomor Bukti Potong','Tanggal', issued ? 'NPWP Penerima' : 'NPWP Pemotong', issued ? 'Nama Penerima' : 'Nama Pemotong','Pasal','Kode Objek','Jenis','DPP','Tarif','PPh Dipotong'],
+        ...rows.map((r) => [r.no, r.masa, r.nomor, r.tgl, r.npwp, r.pihak, r.pasal, r.kode, r.jenis, r.dpp, r.tarif, r.pph])
+      ]), 'Rincian Bukti Potong');
+      const grp = (keyFn, cols) => {
+        const m = new Map();
+        rows.forEach((r) => {
+          const k = keyFn(r), s = JSON.stringify(k);
+          if (!m.has(s)) m.set(s, { k, n: 0, dpp: 0, pph: 0 });
+          const g = m.get(s); g.n++; g.dpp += r.dpp; g.pph += r.pph;
+        });
+        return XLSX.utils.aoa_to_sheet([cols.concat(['Jumlah','Total DPP','Total PPh']), ...[...m.values()].map((g) => g.k.concat([g.n, g.dpp, g.pph]))]);
+      };
+      XLSX.utils.book_append_sheet(wb, grp((r) => [r.masa, r.jenis], ['Masa Pajak','Jenis']), 'Rekap per Masa');
+      XLSX.utils.book_append_sheet(wb, grp((r) => [r.kode, r.jenis], ['Kode Objek','Jenis']), 'Rekap per Objek Pajak');
+      XLSX.utils.book_append_sheet(wb, grp((r) => [r.npwp, r.pihak, r.jenis], [issued ? 'NPWP Penerima' : 'NPWP Pemotong', issued ? 'Nama Penerima' : 'Nama Pemotong', 'Jenis']), issued ? 'Rekap per Penerima' : 'Rekap per Pemotong');
+      XLSX.writeFile(wb, `Rincian_Bukti_Potong_BPPU${issued ? '_Diterbitkan' : ''}.xlsx`);
+    });
+
+    // ==================== 6A. KONVERTER HTML BPE -> PNG (2x) / PDF-1.4 ====================
+    const WID = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+    const tw = (s, size, bold) => { let w = 0; for (const ch of String(s)) { const c = ch.charCodeAt(0); w += (c >= 32 && c <= 126) ? WID[c - 32] : 556; } return w * size / 1000 * (bold ? 1.06 : 1); };
+    const wrapPdf = (s, size, maxW, bold) => {
+      const out = []; let line = '';
+      for (const word of String(s).split(/\s+/).filter(Boolean)) {
+        const t = line ? line + ' ' + word : word;
+        if (line && tw(t, size, bold) > maxW) { out.push(line); line = word; } else line = t;
+      }
+      if (line) out.push(line);
+      return out;
+    };
+    const escPdf = (s) => Array.from(String(s)).map((ch) => ch.charCodeAt(0) <= 255 ? ch : '?').join('').replace(/([\\()])/g, '\\$1');
+    function parseBpe(html) {
+      const doc = new DOMParser().parseFromString(String(html), 'text/html');
+      const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+      const rows = [];
+      doc.querySelectorAll('tr').forEach((tr) => {
+        const tds = Array.from(tr.children).filter((x) => x.tagName === 'TD');
+        if (tds.length !== 2 || tds.some((td) => td.querySelector('table'))) return;
+        const k = clean(tds[0].textContent), v = clean(tds[1].textContent).replace(/^:\s*/, '');
+        if (k && v) rows.push({ k, v, bold: !!tds[1].querySelector('strong') });
+      });
+      const divs = Array.from(doc.querySelectorAll('div')).map((d) => clean(d.textContent)).filter(Boolean);
+      const spanBpe = Array.from(doc.querySelectorAll('span')).map((d) => clean(d.textContent)).find((t) => /BUKTI PENERIMAAN/i.test(t));
+      return { org1: divs[0] || 'Kementerian Keuangan Republik Indonesia', org2: divs[1] || 'Direktorat Jenderal Pajak', title: spanBpe || 'BUKTI PENERIMAAN ELEKTRONIK (BPE)', rows };
+    }
+    function buildBpePdf(html) {
+      const m = parseBpe(html);
+      if (!m.rows.length) throw new Error('Isi tabel BPE tidak ditemukan.');
+      const PW = 595.28, PH = 841.89, X0 = 40, CW = PW - 80, PAD = 16, ops = [];
+      const navy = '0.125 0.173 0.376', ink = '0.13 0.13 0.13', grey = '0.33 0.33 0.33';
+      const text = (s, x, y, size, font, color) => ops.push(`BT /${font} ${size} Tf ${color || ink} rg ${x.toFixed(2)} ${y.toFixed(2)} Td (${escPdf(s)}) Tj ET`);
+      const rect = (x, y, w, h, fill, stroke) => ops.push(`${fill ? fill + ' rg ' : ''}${stroke ? stroke + ' RG 0.8 w ' : ''}${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill && stroke ? 'B' : (fill ? 'f' : 'S')}`);
+      let y = PH - 50; const cardTop = y;
+      rect(X0, y - 58, CW, 58, navy);
+      text(m.org1.toUpperCase(), X0 + PAD, y - 22, 8.5, 'F1', '1 1 1');
+      text(m.org2, X0 + PAD, y - 40, 12, 'F2', '1 1 1');
+      y -= 58;
+      rect(X0, y - 32, CW, 32, '0.992 0.965 0.867');
+      text(m.title, X0 + (CW - tw(m.title, 11, true)) / 2, y - 20, 11, 'F2', navy);
+      y -= 44;
+      const LX = X0 + PAD, VX = X0 + PAD + 150, VW = CW - PAD * 2 - 150;
+      m.rows.forEach((r, i) => {
+        if (i === 2 && m.rows.length > 2) y -= 8;
+        const lines = wrapPdf(': ' + r.v, 10, VW, r.bold);
+        text(r.k, LX, y - 10, 10, 'F1', grey);
+        lines.forEach((ln, li) => text(ln, VX, y - 10 - li * 13, 10, r.bold ? 'F2' : 'F1'));
+        y -= Math.max(1, lines.length) * 13 + 5;
+      });
+      rect(X0, y - 8, CW, cardTop - (y - 8), null, '0.867 0.886 0.933');
+      const content = ops.join('\n');
+      const objs = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>`,
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+      ];
+      let out = '%PDF-1.4\n'; const off = [];
+      objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+      const xr = out.length;
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map((n) => String(n).padStart(10, '0') + ' 00000 n \n').join('');
+      out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+      return new Blob([bytes], { type: 'application/pdf' });
+    }
+    async function buildBpePng(html) {
+      const doc = new DOMParser().parseFromString(String(html), 'text/html');
+      doc.querySelectorAll('script, link, meta, title, img').forEach((n) => n.remove());
+      const W = 640, SC = 2;
+      const wrap = doc.createElement('div');
+      wrap.setAttribute('style', `width:${W}px;box-sizing:border-box;background:#f5f7fb;font-family:Arial,sans-serif;margin:0;padding:12px`);
+      wrap.appendChild((doc.body.querySelector('center') || doc.body).cloneNode(true));
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none';
+      document.documentElement.appendChild(host);
+      let H = 0;
+      try {
+        const sr = host.attachShadow({ mode: 'open' });
+        sr.appendChild(document.importNode(wrap, true));
+        H = Math.ceil(sr.firstChild.getBoundingClientRect().height);
+      } finally { host.remove(); }
+      if (!H || H < 60) throw new Error('Tinggi HTML BPE tidak terukur.');
+      const xhtml = new XMLSerializer().serializeToString(wrap);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`;
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Gagal merender SVG')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC;
+      const cx = cv.getContext('2d'); cx.fillStyle = '#f5f7fb'; cx.fillRect(0, 0, cv.width, cv.height); cx.scale(SC, SC); cx.drawImage(img, 0, 0);
+      return await new Promise((res) => cv.toBlob(res, 'image/png'));
+    }
+
+    document.getElementById('bpe-sample-btn').addEventListener('click', () => {
+      document.getElementById('bpe-input').value = `<div>Kementerian Keuangan Republik Indonesia</div><div>Direktorat Jenderal Pajak</div><span>BUKTI PENERIMAAN ELEKTRONIK (BPE)</span><table style="width:100%;border-collapse:collapse;background:#fff"><tr><td>Nomor Tanda Terima</td><td>: <strong>S-01234567/PPN/2026</strong></td></tr><tr><td>Tanggal Penyampaian</td><td>: 20/12/2026</td></tr><tr><td>NPWP</td><td>: 0012345678901000</td></tr><tr><td>Nama Wajib Pajak</td><td>: PT CONTOH NUSANTARA</td></tr><tr><td>Jenis SPT</td><td>: SPT Masa PPN - November 2026 (Normal)</td></tr></table>`;
+      toast('Contoh HTML BPE dimuat.');
+    });
+    document.getElementById('bpe-png-btn').addEventListener('click', async () => {
+      try { saveBlob(await buildBpePng(document.getElementById('bpe-input').value), 'BPE.png'); toast('BPE.png diunduh.'); }
+      catch (e) { toast('Gagal PNG: ' + e.message); }
+    });
+    document.getElementById('bpe-pdf-btn').addEventListener('click', () => {
+      try { saveBlob(buildBpePdf(document.getElementById('bpe-input').value), 'BPE.pdf'); toast('BPE.pdf diunduh.'); }
+      catch (e) { toast('Gagal PDF: ' + e.message); }
+    });
+
+    // ==================== 6B. FORMAT NAMA FILE ====================
+    const NF_KINDS = {
+      faktur: {
+        def: ['nama','ref','nomor'],
+        fields: { nama:'Nama Pembeli/Penjual', ref:'Referensi', nomor:'Nomor Faktur', tanggal:'Tanggal', masa:'Masa Pajak', npwp:'NPWP' },
+        contoh: { nama:'PT CONTOH JAYA', ref:'INV-001', nomor:'04002600123456789', tanggal:'24-11-2026', masa:'November 2026', npwp:'0012345678901000' }
+      },
+      bupot: {
+        def: ['nama','dokumen','nomor'],
+        fields: { nama:'Nama Penerima/Pemotong', dokumen:'Nomor Dokumen Dasar', nomor:'Nomor Bupot', tanggal:'Tanggal', masa:'Masa Pajak', npwp:'NPWP/NIK', pasal:'Pasal', objek:'Kode Objek', jenis:'Jenis' },
+        contoh: { nama:'PT CONTOH JAYA', dokumen:'INV-XI-2026', nomor:'2608ABCDE', tanggal:'24-11-2026', masa:'November 2026', npwp:'0012345678901000', pasal:'Pasal 23', objek:'24-104-57', jenis:'Tidak Final' }
+      }
+    };
+    let nfRows = [];
+    function initNf() {
+      const K = NF_KINDS[document.getElementById('nf-kind').value];
+      nfRows = K.def.map((id) => ({ id, on: true })).concat(Object.keys(K.fields).filter((id) => !K.def.includes(id)).map((id) => ({ id, on: false })));
+      drawNf();
+    }
+    function drawNf() {
+      const kind = document.getElementById('nf-kind').value, K = NF_KINDS[kind], sep = document.getElementById('nf-sep').value;
+      const box = document.getElementById('nf-fields');
+      box.innerHTML = '';
+      nfRows.forEach((r, i) => {
+        const div = document.createElement('div'); div.className = 'chip-item';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.on;
+        cb.onchange = () => { r.on = cb.checked; drawNf(); };
+        const up = document.createElement('button'); up.textContent = '◀'; up.disabled = i === 0;
+        up.onclick = () => { [nfRows[i], nfRows[i - 1]] = [nfRows[i - 1], nfRows[i]]; drawNf(); };
+        const dn = document.createElement('button'); dn.textContent = '▶'; dn.disabled = i === nfRows.length - 1;
+        dn.onclick = () => { [nfRows[i], nfRows[i + 1]] = [nfRows[i + 1], nfRows[i]]; drawNf(); };
+        div.append(cb, document.createTextNode(K.fields[r.id]), up, dn);
+        box.appendChild(div);
+      });
+      const out = nfRows.filter((r) => r.on).map((r) => String(K.contoh[r.id] || '').replace(/[\\/:*?"<>|]/g, '-').trim()).filter(Boolean).join(sep).slice(0, 200);
+      document.getElementById('nf-preview').textContent = (out || 'file') + '.pdf';
+    }
+    document.getElementById('nf-kind').addEventListener('change', initNf);
+    document.getElementById('nf-sep').addEventListener('change', drawNf);
+    initNf();
+
+    // ==================== 6C. ZIP BUILDER (STORE + CRC-32) ====================
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    async function buildZip(files) {
+      const enc = new TextEncoder(), parts = [], central = [], used = new Map();
+      let offset = 0;
+      const now = new Date();
+      const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+      const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      for (const f of files) {
+        let name = String(f.name || 'file').replace(/[\\/:*?"<>|]/g, '_');
+        if (used.has(name.toLowerCase())) {
+          const n = used.get(name.toLowerCase()) + 1; used.set(name.toLowerCase(), n);
+          const dot = name.lastIndexOf('.'); name = dot > 0 ? `${name.slice(0, dot)}_${n}${name.slice(dot)}` : `${name}_${n}`;
+        } else used.set(name.toLowerCase(), 1);
+        const nameBytes = enc.encode(name), data = new Uint8Array(await f.arrayBuffer()), crc = crc32(data);
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+        lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nameBytes.length, true);
+        parts.push(lh.buffer, nameBytes, data);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+        ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+        ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nameBytes.length, true); ch.setUint32(42, offset, true);
+        central.push(ch.buffer, nameBytes);
+        offset += 30 + nameBytes.length + data.length;
+      }
+      let centralSize = 0; central.forEach((c) => { centralSize += c.byteLength || c.length; });
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+      end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+    }
+    document.getElementById('zip-build-btn').addEventListener('click', async () => {
+      const files = Array.from(document.getElementById('zip-files').files || []);
+      if (!files.length) return toast('Pilih minimal 1 file untuk digabung.');
+      const name = (document.getElementById('zip-name').value || 'Arsip_Pajak.zip').replace(/\.zip$/i, '') + '.zip';
+      saveBlob(await buildZip(files), name);
+      toast(`ZIP "${name}" (${files.length} file) berhasil dibuat.`);
+    });
+  })();
+  </script>
+</body>
+</html>
