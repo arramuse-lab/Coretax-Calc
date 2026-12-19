@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arramuse-lab.github.io/Coretax-Calc/sitemap.xml
