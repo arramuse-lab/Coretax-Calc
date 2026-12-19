@@ -634,19 +634,20 @@
         <!-- TAB 7: UTILITAS (BPE, NAMA FILE & ZIP) -->
         <section id="tab-utilitas" class="panel" role="tabpanel" aria-labelledby="tabbtn-utilitas">
           <div class="grid-2">
-            <div class="surface-card">
+            <!-- FROZEN: fitur BPE dinonaktifkan sementara. Untuk mengaktifkan lagi, hapus atribut disabled/aria-disabled dan label "Segera hadir". Logika di app.js tetap utuh. -->
+            <div class="surface-card" aria-disabled="true" style="opacity:.6">
               <div class="card-head">
                 <div>
-                  <h2>Konverter HTML BPE ke PNG (2×) atau PDF</h2>
-                  <p>Ubah HTML <em>Bukti Penerimaan Elektronik</em> (respons <code>view-receipt</code>) menjadi gambar PNG beresolusi ganda atau file PDF A4 standar dengan dukungan karakter WinAnsi penuh.</p>
+                  <h2>Konverter HTML BPE ke PNG (2×) atau PDF <span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ink-muted,#999);color:#fff;vertical-align:middle">Segera hadir</span></h2>
+                  <p>Fitur ini sedang dinonaktifkan sementara. Nantinya HTML <em>Bukti Penerimaan Elektronik</em> (respons <code>view-receipt</code>) bisa diubah menjadi PNG beresolusi ganda atau PDF A4.</p>
                 </div>
               </div>
               <div class="controls">
-                <button type="button" class="btn" id="bpe-sample-btn">Muat Contoh HTML BPE</button>
-                <button type="button" class="btn primary" id="bpe-png-btn">Unduh PNG (2×)</button>
-                <button type="button" class="btn accent" id="bpe-pdf-btn">Unduh PDF-1.4</button>
+                <button type="button" class="btn" id="bpe-sample-btn" disabled>Muat Contoh HTML BPE</button>
+                <button type="button" class="btn primary" id="bpe-png-btn" disabled>Unduh PNG (2×)</button>
+                <button type="button" class="btn accent" id="bpe-pdf-btn" disabled>Unduh PDF-1.4</button>
               </div>
-              <textarea id="bpe-input" aria-label="Input HTML BPE" placeholder="Tempel HTML Bukti Penerimaan Elektronik (BPE)..."></textarea>
+              <textarea id="bpe-input" aria-label="Input HTML BPE" placeholder="Fitur sedang dinonaktifkan sementara." disabled></textarea>
             </div>
 
             <div class="surface-card">
